@@ -8,6 +8,11 @@ const allowDirty = args.has('--allow-dirty');
 const remote = optionValue('--remote') ?? 'origin';
 const tagPattern = /^v(\d+)\.(\d+)\.(\d+)$/;
 
+// Executable overrides so tests can inject mock binaries. On Windows, libuv
+// resolves bare names to `.com`/`.exe` only, never extension-less scripts.
+const gitBin = process.env.BEANIE_RELEASE_GIT ?? 'git';
+const npmBin = process.env.BEANIE_RELEASE_NPM ?? 'npm';
+
 main();
 
 function main() {
@@ -81,10 +86,10 @@ function assertReleaseNotes(tag) {
 }
 
 function validateRelease() {
-  run('npm', ['test']);
-  run('npm', ['run', 'test:browser']);
-  run('npm', ['run', 'build']);
-  run('npm', ['run', 'validate:manifest']);
+  run(npmBin, ['test']);
+  run(npmBin, ['run', 'test:browser']);
+  run(npmBin, ['run', 'build']);
+  run(npmBin, ['run', 'validate:manifest']);
 }
 
 function run(command, args) {
@@ -219,7 +224,7 @@ function updateJsonFile(filePath, mutate) {
 
 function git(args, options = {}) {
   try {
-    return execFileSync('git', args, {
+    return execFileSync(gitBin, args, {
       encoding: 'utf8',
       stdio: options.silent ? ['ignore', 'pipe', 'pipe'] : 'inherit'
     });

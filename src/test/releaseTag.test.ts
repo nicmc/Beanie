@@ -130,10 +130,8 @@ function withFixture(test: (fixture: Fixture) => void): void {
   writeJson(join(root, 'public/manifest.json'), { id: 'beanie', version: '0.3.0' });
   writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n\n## v0.3.1 - 2026-07-11\n\n- Tested release.\n');
 
-  writeExecutable(
-    join(bin, 'git'),
-    String.raw`#!/usr/bin/env node
-const { appendFileSync } = require('node:fs');
+  const isWindows = process.platform === 'win32';
+  const gitMock = String.raw`const { appendFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 appendFileSync(process.env.MOCK_COMMAND_LOG, JSON.stringify({ command: 'git', args }) + '\n');
 if (args[0] === 'rev-parse') process.stdout.write('true\n');
@@ -141,17 +139,25 @@ if (args[0] === 'status' && process.env.MOCK_GIT_DIRTY) process.stdout.write(' M
 if (args[0] === 'tag' && args[1] === '--list' && args[2] === 'v*') process.stdout.write('v0.3.0\n');
 if (args[0] === 'branch' && args[1] === '--show-current') process.stdout.write((process.env.MOCK_GIT_BRANCH || 'main') + '\n');
 if (args[0] === 'rev-list' && args[1] === '--count') process.stdout.write((process.env.MOCK_GIT_BEHIND || '0') + '\n');
-`
-  );
-  writeExecutable(
-    join(bin, 'npm'),
-    String.raw`#!/usr/bin/env node
-const { appendFileSync } = require('node:fs');
+`;
+  const npmMock = String.raw`const { appendFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 appendFileSync(process.env.MOCK_COMMAND_LOG, JSON.stringify({ command: 'npm', args }) + '\n');
 if (args.join(' ') === process.env.MOCK_NPM_FAILURE) process.exit(7);
-`
-  );
+`;
+
+  if (isWindows) {
+    // libuv resolves bare names to `.com`/`.exe` only, so extension-less
+    // shebang mocks are never selected on Windows; the release script's
+    // executable overrides point at absolute `.cmd` wrappers instead.
+    writeFileSync(join(bin, 'git-mock.js'), gitMock);
+    writeFileSync(join(bin, 'npm-mock.js'), npmMock);
+    writeFileSync(join(bin, 'git.cmd'), `@echo off\r\n"${process.execPath}" "%~dp0git-mock.js" %*\r\n`);
+    writeFileSync(join(bin, 'npm.cmd'), `@echo off\r\n"${process.execPath}" "%~dp0npm-mock.js" %*\r\n`);
+  } else {
+    writeExecutable(join(bin, 'git'), `#!/usr/bin/env node\n${gitMock}`);
+    writeExecutable(join(bin, 'npm'), `#!/usr/bin/env node\n${npmMock}`);
+  }
 
   try {
     test({
@@ -159,8 +165,11 @@ if (args.join(' ') === process.env.MOCK_NPM_FAILURE) process.exit(7);
       logPath,
       env: {
         ...process.env,
-        PATH: `${bin}:${process.env.PATH ?? ''}`,
-        MOCK_COMMAND_LOG: logPath
+        PATH: isWindows ? `${bin};${process.env.PATH ?? ''}` : `${bin}:${process.env.PATH ?? ''}`,
+        MOCK_COMMAND_LOG: logPath,
+        ...(isWindows
+          ? { BEANIE_RELEASE_GIT: join(bin, 'git.cmd'), BEANIE_RELEASE_NPM: join(bin, 'npm.cmd') }
+          : {})
       }
     });
   } finally {

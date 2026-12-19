@@ -43,7 +43,9 @@ function sourceFiles(dir: string): string[] {
 
 const offenders: string[] = [];
 for (const file of sourceFiles(srcDir)) {
-  const rel = relative(srcDir, file);
+  // Windows path.relative returns backslashes; normalize so the render/
+  // exemption applies on every platform.
+  const rel = relative(srcDir, file).replace(/\\/g, '/');
   if (rel.startsWith(ALLOWED_PREFIX)) continue;
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, index) => {
