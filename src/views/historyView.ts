@@ -140,6 +140,13 @@ function renderShotListItem(
   const recipeText = shotRecipeDisplay(shot, recipe);
   const date = shotDateShortLabel(shot.timestamp);
   const freshness = shotFreshnessBadgeForShot(shot, batchForShotFreshness(shot, batchesByBean));
+  const grinder = recipe.grinderModel
+    ? `${escapeHtml(recipe.grinderModel)} ${escapeHtml(recipe.grinderSetting ?? '')}`.trim()
+    : recipe.grinderSetting
+      ? `grind ${escapeHtml(recipe.grinderSetting)}`
+      : '';
+  const ratio = formatRatio(ratioFor(recipe.dose, recipe.yield));
+  const extra = [grinder, ratio === '--' ? '' : ratio].filter(Boolean).join(' · ');
   const html = `
     <button id="shot-${escapeAttr(shot.id)}" class="shot-item ${active ? 'active' : ''} ${comparing ? 'comparing' : ''} ${isDerekedShot(shot) ? 'dereked' : ''} ${hint ? 'has-second-tap-hint' : ''}" data-action="select-history-shot" data-id="${escapeAttr(shot.id)}">
       <span class="shot-item-info">
@@ -148,7 +155,7 @@ function renderShotListItem(
         ${comparing ? '<span class="compare-badge">overlay</span>' : ''}
         ${enjoymentBadge(shot)}
       </span>
-      <span class="shot-item-profile">${escapeHtml([freshness, recipe.profileTitle ?? 'No profile', date].filter(Boolean).join(' · '))}</span>
+      <span class="shot-item-profile">${escapeHtml([freshness, recipe.profileTitle ?? 'No profile', date, extra].filter(Boolean).join(' · '))}</span>
       ${hint}
     </button>
   `;

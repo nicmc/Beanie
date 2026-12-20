@@ -440,6 +440,8 @@ run('phone settings use native number inputs and expose scanner key setup', () =
   equal(html.includes('data-action="settings-remove-scanner-key"'), true);
   equal(html.includes('data-action="settings-display-brightness"'), true);
   equal(html.includes('data-action="open-number-edit"'), false);
+  // Shortcut count is a native number input on phone too, not the edit dialog.
+  equal(html.includes('data-action="settings-bag-shortcuts-limit"'), true);
 
   // Water level alerts now live under Machine; still native number inputs on phone.
   const machineHtml = renderSettingsShell(settingsModel(), 'machine', bundle, null, accountPanel(), ['machine'], { phone: true });
@@ -625,6 +627,7 @@ function settingsModel(): SettingsShellModel {
       theme: 'dark',
       uiScale: 'standard',
       bagShortcuts: 'rotation',
+      bagShortcutsLimit: 3,
       waterSoftLimitMl: 400,
       wakeAppZoneEnabled: false,
       wakeAppZonePosition: 'top',

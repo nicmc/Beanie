@@ -565,6 +565,7 @@ interface NumberEditTarget {
     | 'shot-edit'
     | 'form-field'
     | 'water-soft'
+    | 'bag-shortcuts-limit'
     | 'machine-refill'
     | 'screensaver-brightness';
   group?: string;
@@ -743,8 +744,8 @@ function isSettingsMachineState(value: string | undefined): value is MachineStat
   return value === 'descaling' || value === 'sleeping';
 }
 
-/** Fixed-width bag slots in the workbench hero dock, favorites first. */
-const HERO_DOCK_SLOTS = 3;
+/** Maximum bag slots in the workbench hero dock (user-configurable via settings). */
+const HERO_DOCK_MAX_SLOTS = 6;
 
 export class BeanieApp {
   private readonly gatewayMutations = new GatewayMutationCoordinator<string>();
@@ -6375,6 +6376,11 @@ export class BeanieApp {
       if (Number.isFinite(ml)) this.machineSettings.updatePreferences({ waterSoftLimitMl: Math.max(0, ml) });
       return;
     }
+    if (edit.target === 'bag-shortcuts-limit') {
+      const limit = Number(value);
+      if (Number.isFinite(limit)) this.machineSettings.updatePreferences({ bagShortcutsLimit: Math.max(1, Math.min(6, Math.round(limit))) });
+      return;
+    }
     if (edit.target === 'screensaver-brightness') {
       const percent = Number(value);
       if (Number.isFinite(percent)) {
@@ -6632,6 +6638,7 @@ export class BeanieApp {
         grinderStep: this.grinderStep(),
         ratioLabel: formatRatio(ratioFor(draft.dose, draft.yield)),
         brewTempLabel: brewTemp == null ? '--' : `${brewTemp.toFixed(1)}`,
+        grinderModel: draft.grinderModel ?? null,
         derekTweak: this.state.derekTweakChip
           ? {
               summary: this.state.derekTweakChip.summary,
@@ -6673,6 +6680,7 @@ export class BeanieApp {
 
   private heroRotationTiles(selected: Bean | null): WorkbenchHeroViewModel['rotation'] {
     const favorites = new Set(this.state.favoriteBeans);
+    const dockLimit = Math.min(this.state.settingsPreferences.bagShortcutsLimit ?? 3, HERO_DOCK_MAX_SLOTS);
     const input = {
       beans: this.state.beans,
       selectedBeanId: selected?.id ?? null,
@@ -6680,12 +6688,19 @@ export class BeanieApp {
       recentBeanIds: readRecentBeanIds(),
       beanUsageAt: this.state.beanUsageAt
     };
-    const pinned = rotationBeans({ ...input, favoritesOnly: true, limit: this.state.favoriteBeans.length });
-    const other = this.state.settingsPreferences.bagShortcuts === 'favorites' ? [] : rotationBeans({
-      ...input, beans: this.state.beans.filter((bean) => !favorites.has(bean.id)), favoriteBeanIds: []
-    });
-    // The dock's fixed-width slots fit three beside the facts on the tablet.
-    return [...pinned, ...other].slice(0, HERO_DOCK_SLOTS).map((bean) => {
+    const pinned = rotationBeans({ ...input, favoritesOnly: true, limit: dockLimit });
+    const remaining = dockLimit - pinned.length;
+    const other = this.state.settingsPreferences.bagShortcuts === 'favorites'
+      ? []
+      : remaining > 0
+        ? rotationBeans({
+            ...input,
+            beans: this.state.beans,
+            favoriteBeanIds: [],
+            limit: remaining
+          })
+        : [];
+    return [...pinned, ...other].slice(0, dockLimit).map((bean) => {
       const batches = this.state.batchesByBean[bean.id] ?? [];
       return {
         id: bean.id,
@@ -6890,12 +6905,19 @@ export class BeanieApp {
   }
 
   private renderLivePanel(): string {
+    const draft = this.state.draft;
+    const dose = draft?.dose != null ? `${draft.dose} g` : '--';
+    const yieldVal = draft?.yield != null ? `${draft.yield} g` : '--';
+    const bean = this.selectedBean();
     return renderLivePanelView({
       active: this.state.liveActive,
       finalizing: this.state.liveFinalizing,
       busy: this.state.busy,
       ghost: this.liveGhostPanelModel(),
-      stages: this.liveStagesView()
+      stages: this.liveStagesView(),
+      shotPlan: bean?.name
+        ? { dose, yield: yieldVal, roaster: bean.roaster?.trim() || '', name: bean.name }
+        : null
     });
   }
 

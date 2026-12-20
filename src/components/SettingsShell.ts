@@ -735,6 +735,36 @@ function renderAppearanceRows(preferences: SettingsPreferences, options: Setting
       'settings-line-wrap', 'appearance-bag-shortcuts'
     )}
     ${settingControlRow(
+      'Shortcut count',
+      'Number of bag-shortcut tiles (1–6; default 3)',
+      (a11y) => options.phone
+        ? phoneNumberInput({
+            action: 'settings-bag-shortcuts-limit',
+            value: String(preferences.bagShortcutsLimit),
+            min: 1,
+            max: 6,
+            step: 1,
+            unit: '',
+            attrs: a11y.attributes,
+            disabled: syncedDisabled
+          })
+        : numberEditButton({
+            target: 'bag-shortcuts-limit',
+            title: 'Shortcut count',
+            value: String(preferences.bagShortcutsLimit),
+            display: String(preferences.bagShortcutsLimit),
+            min: 1,
+            max: 6,
+            step: 1,
+            unit: '',
+            attrs: a11y.valueAttributes,
+            valueId: a11y.valueId,
+            disabled: syncedDisabled
+          }),
+      '',
+      'appearance-bag-shortcuts-limit'
+    )}
+    ${settingControlRow(
       'Topbar clock',
       'Show the wall clock in the top bar',
       (a11y) => `<label class="settings-toggle"><input type="checkbox" data-action="settings-topbar-clock" ${preferences.topbarClock ? 'checked' : ''} ${a11y.attributes} ${syncedDisabled ? 'disabled' : ''} /><span></span></label>`,

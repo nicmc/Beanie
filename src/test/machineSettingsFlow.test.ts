@@ -332,6 +332,7 @@ function preferences(): SettingsPreferences {
     theme: 'dark',
     uiScale: 'standard',
       bagShortcuts: 'rotation',
+    bagShortcutsLimit: 3,
     waterSoftLimitMl: 0,
     wakeAppZoneEnabled: false,
     wakeAppZonePosition: 'top',

@@ -4,7 +4,12 @@ import {
   writeSettingsPreferencePatch,
   writeSettingsPreferences
 } from '../domain/settings';
-import { clearSyncedCache, setStorePushHandler } from '../domain/settingsStore';
+import {
+  bagShortcutsLimitKey,
+  clearSyncedCache,
+  setStorePushHandler,
+  setSyncedItem
+} from '../domain/settingsStore';
 
 await run('wake-app zone preference defaults off at the top edge', () => {
   clearSyncedCache();
@@ -78,6 +83,39 @@ await run('isWakeAppZonePosition accepts the four edges and rejects others', () 
   equal(isWakeAppZonePosition('right'), true);
   equal(isWakeAppZonePosition('middle'), false);
   equal(isWakeAppZonePosition(undefined), false);
+});
+
+await run('bag-shortcuts-limit defaults to 3 and round-trips through the store', () => {
+  clearSyncedCache();
+  setStorePushHandler(null);
+  equal(readSettingsPreferences().bagShortcutsLimit, 3);
+  writeSettingsPreferences({ ...readSettingsPreferences(), bagShortcutsLimit: 5 });
+  equal(readSettingsPreferences().bagShortcutsLimit, 5);
+});
+
+await run('bag-shortcuts-limit clamps out-of-range stored values', () => {
+  clearSyncedCache();
+  setStorePushHandler(null);
+  // setSyncedItem stores raw strings; readIntInRange must clamp them.
+  setSyncedItem(bagShortcutsLimitKey, '9');
+  equal(readSettingsPreferences().bagShortcutsLimit, 6);
+  setSyncedItem(bagShortcutsLimitKey, '0');
+  equal(readSettingsPreferences().bagShortcutsLimit, 1);
+  setSyncedItem(bagShortcutsLimitKey, 'abc');
+  equal(readSettingsPreferences().bagShortcutsLimit, 3);
+});
+
+await run('bag-shortcuts-limit patch pushes only the synced field', () => {
+  clearSyncedCache();
+  const pushes: Array<[string, string | null]> = [];
+  setStorePushHandler((key, value) => {
+    pushes.push([key, value]);
+  });
+
+  writeSettingsPreferencePatch({ bagShortcutsLimit: 5 });
+  equal(pushes.length, 1);
+  equal(pushes[0]![0], 'beanie.settings.bag-shortcuts-limit');
+  equal(pushes[0]![1], '5');
 });
 
 // Leave the cache clean so later-loading test files start fresh.

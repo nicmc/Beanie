@@ -466,6 +466,11 @@ export class MachineSettingsFlow {
         if (Number.isFinite(ml)) this.updatePreferences({ waterSoftLimitMl: Math.max(0, ml) });
         return;
       }
+      case 'bag-shortcuts-limit': {
+        const limit = Number(change.raw);
+        if (Number.isFinite(limit)) this.updatePreferences({ bagShortcutsLimit: Math.max(1, Math.min(6, Math.round(limit))) });
+        return;
+      }
       case 'topbar-clock':
         this.updatePreferences({ topbarClock: change.enabled });
         return;

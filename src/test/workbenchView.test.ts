@@ -41,6 +41,23 @@ run('workbench renders topbar metrics, hero bean actions, recipe controls, and h
   excludes(html, '<history>');
 });
 
+run('workbench shows the grinder model in the grind label', () => {
+  const html = renderWorkbench(model());
+
+  includes(html, 'Grind (MF63)');
+  includes(html, 'aria-label="Select grinder"');
+});
+
+run('workbench grind label falls back to plain Grind without a known model', () => {
+  const base = model();
+  const html = renderWorkbench(
+    model({ recipe: { ...base.recipe, grinderModel: null } })
+  );
+
+  includes(html, '>Grind<');
+  excludes(html, 'Grind (');
+});
+
 run('workbench marks the status stat with the alert tone when the gateway link is down', () => {
   const base = model();
   const html = renderWorkbench(
@@ -161,7 +178,7 @@ run('page header escapes the title and back value while preserving action html',
 });
 
 run('live panel renders inactive, active, and finalizing states', () => {
-  equal(renderLivePanel({ active: false, finalizing: false, busy: false, ghost: null, stages: null }), '');
+  equal(renderLivePanel({ active: false, finalizing: false, busy: false, ghost: null, stages: null, shotPlan: null }), '');
 
   const stages = {
     steps: [
@@ -171,7 +188,7 @@ run('live panel renders inactive, active, and finalizing states', () => {
     ],
     currentIndex: 1
   };
-  const active = renderLivePanel({ active: true, finalizing: false, busy: true, ghost: { enabled: true, title: 'Hide reference overlay (18g → 36g)' }, stages });
+  const active = renderLivePanel({ active: true, finalizing: false, busy: true, ghost: { enabled: true, title: 'Hide reference overlay (18g → 36g)' }, stages, shotPlan: null });
   // The "Live shot" eyebrow was removed; the stage rail names the shot now.
   excludes(active, 'Live shot');
   includes(active, 'data-action="stop"');
@@ -201,11 +218,11 @@ run('live panel renders inactive, active, and finalizing states', () => {
   includes(active, 'live-stage-reason" data-index="2"></span>');
 
   // No stages known: the rail is still present (for live patching) but hidden.
-  const noStages = renderLivePanel({ active: true, finalizing: false, busy: false, ghost: null, stages: null });
+  const noStages = renderLivePanel({ active: true, finalizing: false, busy: false, ghost: null, stages: null, shotPlan: null });
   includes(noStages, 'id="live-stage-rail"');
   includes(noStages, 'hidden');
 
-  const finalizing = renderLivePanel({ active: false, finalizing: true, busy: false, ghost: null, stages });
+  const finalizing = renderLivePanel({ active: false, finalizing: true, busy: false, ghost: null, stages, shotPlan: null });
   includes(finalizing, 'Saving shot');
   includes(finalizing, 'Saving…');
   excludes(finalizing, 'data-action="stop"');
@@ -213,6 +230,21 @@ run('live panel renders inactive, active, and finalizing states', () => {
   // out from under the "Saving…" state.
   includes(finalizing, 'id="live-stage-rail"');
   includes(finalizing, 'Decline');
+
+  // Shot plan displays dose, yield, and coffee roaster/name during a live pull.
+  const withPlan = renderLivePanel({ active: true, finalizing: false, busy: false, ghost: null, stages, shotPlan: { dose: '18 g', yield: '36 g', roaster: 'Sweetshop', name: 'Ethiopia' } });
+  includes(withPlan, 'live-shot-plan');
+  includes(withPlan, 'Dose');
+  includes(withPlan, '18 g');
+  includes(withPlan, 'Yield');
+  includes(withPlan, '36 g');
+  includes(withPlan, 'Coffee');
+  includes(withPlan, 'live-shot-plan-roaster">Sweetshop<');
+  includes(withPlan, 'live-shot-plan-value">Ethiopia<');
+  // A bean without a roaster omits the roaster tag entirely.
+  const noRoaster = renderLivePanel({ active: true, finalizing: false, busy: false, ghost: null, stages, shotPlan: { dose: '18 g', yield: '36 g', roaster: '', name: 'House Blend' } });
+  includes(noRoaster, 'House Blend');
+  excludes(noRoaster, 'live-shot-plan-roaster');
 });
 
 function model(overrides: Partial<WorkbenchViewModel> = {}): WorkbenchViewModel {
@@ -277,7 +309,8 @@ function model(overrides: Partial<WorkbenchViewModel> = {}): WorkbenchViewModel 
       },
       grinderStep: 0.25,
       ratioLabel: '1:2.3',
-      brewTempLabel: '93.0'
+      brewTempLabel: '93.0',
+      grinderModel: 'MF63'
     },
     historyHtml: '&lt;history&gt;'
   };

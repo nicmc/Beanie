@@ -1000,6 +1000,17 @@ p {
   gap: 5px;
 }
 
+.grind-label {
+  cursor: pointer;
+  user-select: none;
+  color: var(--muted);
+}
+
+.grind-label:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 .control,
 .select-control {
   border-left: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
@@ -1847,6 +1858,51 @@ p {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.live-shot-plan {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.live-shot-plan-metric,
+.live-shot-plan-coffee {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.live-shot-plan-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.live-shot-plan-value {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Roaster identity tag — the .bean-roaster small-caps cue, scaled to the strip. */
+.live-shot-plan-roaster {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.live-shot-plan-sep {
+  font-size: 13px;
+  color: var(--muted);
+  user-select: none;
 }
 
 .live-title-row {

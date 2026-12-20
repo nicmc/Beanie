@@ -2,6 +2,7 @@ import type { MachineSnapshot, ScaleSnapshot } from '../api/types';
 import { FLOW_CALIBRATION_STORAGE_KEYS } from './flowCalibration';
 import {
   bagShortcutsKey,
+  bagShortcutsLimitKey,
   clockFormatKey,
   getSyncedItem,
   removeSyncedItem,
@@ -81,6 +82,8 @@ export interface SettingsPreferences {
   theme: ThemePreference;
   uiScale: UIScalePreference;
   bagShortcuts: 'rotation' | 'favorites';
+  /** Number of bag-shortcut tiles in the workbench hero dock (default 3, max 6). */
+  bagShortcutsLimit: number;
   /** Soft low-water warning threshold in ml (0 = off). The hard block is the
    * machine's own refill threshold (configured via gateway.setRefillLevel). */
   waterSoftLimitMl: number;
@@ -149,6 +152,7 @@ const themeKey = 'beanie:settings:theme';
 const preservedResetKeys = new Set([
   uiScaleKey,
   bagShortcutsKey,
+  bagShortcutsLimitKey,
   waterSoftKey,
   wakeAppZoneEnabledKey,
   wakeAppZonePositionKey,
@@ -166,6 +170,7 @@ export function readSettingsPreferences(): SettingsPreferences {
     theme: readLocalTheme(),
     uiScale: readEnum(uiScaleKey, ['compact', 'standard', 'large'], 'standard'),
     bagShortcuts: readEnum(bagShortcutsKey, ['rotation', 'favorites'], 'rotation'),
+    bagShortcutsLimit: readIntInRange(bagShortcutsLimitKey, 3, 1, 6),
     waterSoftLimitMl: readNonNegativeNumber(waterSoftKey, DEFAULT_WATER_SOFT_ML),
     wakeAppZoneEnabled: readBoolean(wakeAppZoneEnabledKey, false),
     wakeAppZonePosition: readEnum(wakeAppZonePositionKey, WAKE_APP_ZONE_POSITIONS, 'top'),
@@ -185,6 +190,7 @@ export function writeSettingsPreferencePatch(next: Partial<SettingsPreferences>)
   // Theme is per-browser (localStorage); the rest sync via the store.
   if (next.theme !== undefined) writeLocalTheme(next.theme);
   if (next.bagShortcuts !== undefined) setSyncedItem(bagShortcutsKey, next.bagShortcuts);
+  if (next.bagShortcutsLimit !== undefined) setSyncedItem(bagShortcutsLimitKey, String(next.bagShortcutsLimit));
   if (next.uiScale !== undefined) setSyncedItem(uiScaleKey, next.uiScale);
   if (next.waterSoftLimitMl !== undefined) setSyncedItem(waterSoftKey, String(next.waterSoftLimitMl));
   if (next.wakeAppZoneEnabled !== undefined) setSyncedItem(wakeAppZoneEnabledKey, String(next.wakeAppZoneEnabled));
@@ -335,6 +341,13 @@ function readNonNegativeNumber(key: string, fallback: number): number {
   if (stored == null) return fallback;
   const value = Number(stored);
   return Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function readIntInRange(key: string, fallback: number, min: number, max: number): number {
+  const stored = getSyncedItem(key);
+  if (stored == null) return fallback;
+  const value = Number(stored);
+  return Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : fallback;
 }
 
 function formatNumber(value: number | null | undefined, digits: number): string {

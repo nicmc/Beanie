@@ -19,6 +19,22 @@ run('history view hides service shots while keeping pagination based on raw shot
   includes(html, 'Load 1 more');
 });
 
+run('history view shows the grinder and ratio in the shot profile line', () => {
+  const html = renderHistoryView({
+    shots: [shot('shot-a', 'espresso')],
+    detailShotId: null,
+    compareShotId: null,
+    comparePicking: false,
+    demo: false,
+    shotsTotal: 1,
+    shotsLoadingMore: false,
+    secondTapHint: null,
+    batchesByBean: {}
+  });
+
+  includes(html, 'Niche 12 · 1:2.1');
+});
+
 run('history view selects the requested shot and renders score controls', () => {
   const html = renderHistoryView({
     shots: [shot('shot-a', 'espresso', 8), shot('shot-b', 'espresso', 2)],

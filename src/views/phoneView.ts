@@ -173,7 +173,7 @@ function recipeInput(label: string, value: string, field: string, suffix: string
 }
 
 function renderRecentShots(model: PhoneShellModel): string {
-  const shots = visibleShots(model.shots).slice(0, 3);
+  const shots = visibleShots(model.shots).slice(0, 5);
   return `
     <div class="phone-card phone-recent">
       <div class="phone-card-head">
@@ -322,11 +322,18 @@ function shotMatchesQuery(shot: ShotRecord, query: string): boolean {
 function renderShotRow(shot: ShotRecord, active: boolean, batchesByBean: Record<string, BeanBatch[]>): string {
   const recipe = recipeFromShot(shot);
   const freshness = shotFreshnessBadgeForShot(shot, batchForShotFreshness(shot, batchesByBean));
+  const grinder = recipe.grinderModel
+    ? `${escapeHtml(recipe.grinderModel)} ${escapeHtml(recipe.grinderSetting ?? '')}`.trim()
+    : recipe.grinderSetting
+      ? `grind ${escapeHtml(recipe.grinderSetting)}`
+      : '';
+  const ratio = formatRatio(ratioFor(recipe.dose, recipe.yield));
+  const extra = [grinder, ratio === '--' ? '' : ratio].filter(Boolean).join(' · ');
   return `
     <button type="button" class="phone-list-item phone-shot-row ${active ? 'active' : ''}" data-action="phone-select-shot" data-id="${escapeAttr(shot.id)}">
       <span class="phone-list-main">
         <strong>${escapeHtml(`${formatGrams(recipe.dose)} -> ${formatGrams(recipe.yield)}`)}</strong>
-        <span>${escapeHtml([freshness, recipe.profileTitle ?? 'No profile', shotDate(shot.timestamp)].filter(Boolean).join(' · '))}</span>
+        <span>${escapeHtml([freshness, recipe.profileTitle ?? 'No profile', shotDate(shot.timestamp), extra].filter(Boolean).join(' · '))}</span>
       </span>
       ${isDerekedShot(shot) ? `<span class="derek-shot-mark" title="Has Derek dial-in notes">${icon('sparkles')}</span>` : ''}
       ${enjoymentBadge(shot)}

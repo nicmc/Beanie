@@ -142,7 +142,7 @@ export interface RotationInput {
  * have no shot on record (e.g. a bag added moments ago).
  */
 export function rotationBeans(input: RotationInput): Bean[] {
-  const limit = input.limit ?? 2;
+  const limit = input.limit ?? 3;
   if (limit <= 0) return [];
   const byId = new Map(input.beans.map((bean) => [bean.id, bean]));
   if (input.favoritesOnly) {

@@ -8,6 +8,7 @@ export type MachineSettingsChange =
   | { readonly type: 'field'; readonly group: string; readonly key: string; readonly raw: string | boolean }
   | { readonly type: 'display-brightness'; readonly raw: string }
   | { readonly type: 'water-soft-limit'; readonly raw: string }
+  | { readonly type: 'bag-shortcuts-limit'; readonly raw: string }
   | { readonly type: 'topbar-clock'; readonly enabled: boolean }
   | { readonly type: 'machine-refill'; readonly raw: string }
   | { readonly type: 'no-scale-block'; readonly enabled: boolean }

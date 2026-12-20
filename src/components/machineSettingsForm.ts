@@ -18,6 +18,8 @@ export function readMachineSettingsChange(target: SettingsControl): MachineSetti
       return { type: 'display-brightness', raw: target.value };
     case 'settings-water-soft':
       return { type: 'water-soft-limit', raw: target.value };
+    case 'settings-bag-shortcuts-limit':
+      return { type: 'bag-shortcuts-limit', raw: target.value };
     case 'settings-topbar-clock':
       return { type: 'topbar-clock', enabled: checked(target) };
     case 'settings-machine-refill':

@@ -37,7 +37,9 @@ run('rotationBeans pins favorites in star order before recency fill', () => {
     recentBeanIds: ['recent', 'fav-new', 'other']
   }));
 
-  equal(result.map((bean) => bean.id).join(','), 'fav-old,fav-new');
+  // Default dock is three tiles: both stars pinned in star order, then the
+  // most recent selection-history bean ('recent') takes the last slot.
+  equal(result.map((bean) => bean.id).join(','), 'fav-old,fav-new,recent');
 });
 
 run('rotationBeans excludes the selected bean and fills from selection history', () => {
@@ -60,16 +62,20 @@ run('rotationBeans keeps beans whose bags are all finished', () => {
     recentBeanIds: ['recent']
   }));
 
-  equal(result.map((bean) => bean.id).join(','), 'fav-old,fav-new');
+  // The finished-bag bean keeps its slot, and 'recent' fills the third tile.
+  equal(result.map((bean) => bean.id).join(','), 'fav-old,fav-new,recent');
 });
 
 run('rotationBeans falls back to shot usage when the selection history is empty', () => {
   const result = rotationBeans(rotation({
     recentBeanIds: [],
-    beanUsageAt: { other: 30, recent: 20, 'fav-old': 10 }
+    beanUsageAt: { other: 30, recent: 20, 'fav-old': 10, 'fav-new': 5 }
   }));
 
-  equal(result.map((bean) => bean.id).join(','), 'other,recent');
+  // Usage recency ranks the four candidates (other, recent, fav-old,
+  // fav-new); the default limit keeps the top three and the shown fills
+  // sort by name ("Bean fav-old" before "Bean other" before "Bean recent").
+  equal(result.map((bean) => bean.id).join(','), 'fav-old,other,recent');
 });
 
 run('rotationBeans skips archived or unknown beans and honors the limit', () => {
@@ -82,9 +88,24 @@ run('rotationBeans skips archived or unknown beans and honors the limit', () => 
   equal(result.map((bean) => bean.id).join(','), 'fav-new,other,recent');
 });
 
+run('rotationBeans truncates the default dock to three tiles, favorites first', () => {
+  const result = rotationBeans(rotation({
+    favoriteBeanIds: ['fav-new', 'fav-old'],
+    recentBeanIds: ['recent', 'other']
+  }));
+
+  // Four candidates compete for three tiles: both stars keep their slots in
+  // star order (fav-new starred first), the most recent fill takes the last
+  // slot, and 'other' is cut.
+  equal(result.map((bean) => bean.id).join(','), 'fav-new,fav-old,recent');
+});
+
 run('rotationBeans ranks brewed beans above merely selected ones', () => {
-  // Regression: an idle picker/dock selection (never brewed) must not displace
-  // the beans actually pulled recently.
+  // Regression: the selected bean is the hero and never a tile, and
+  // selection-history-only beans (never brewed) must not displace the beans
+  // actually pulled recently. Here 'blend' is selected (usage 300, excluded),
+  // 'guji'/'shantawene' hold the usage-ranked slots, and 'alchemist' (no
+  // usage, selection history only) fills the third slot.
   const result = rotationBeans(rotation({
     beans: [bean('blend'), bean('alchemist'), bean('shantawene'), bean('guji')],
     selectedBeanId: 'blend',
@@ -92,7 +113,7 @@ run('rotationBeans ranks brewed beans above merely selected ones', () => {
     beanUsageAt: { blend: 300, guji: 250, shantawene: 200 }
   }));
 
-  equal(result.map((item) => item.id).join(','), 'guji,shantawene');
+  equal(result.map((item) => item.id).join(','), 'alchemist,guji,shantawene');
 });
 
 run('rotationBeans keeps fill slots in name order even when recency reshuffles', () => {

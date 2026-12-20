@@ -87,6 +87,37 @@ run('phone shot rows show computed age for unstamped shots', () => {
   includes(html, '4d · Profile shot-1 · 1:2.2 · Jun 5');
 });
 
+run('phone shot rows show the grinder and computed ratio', () => {
+  const html = renderPhoneShell(model());
+
+  includes(html, 'Niche 12 · 1:2.2');
+});
+
+run('phone home caps the recent list at five shots while the shots tab lists all', () => {
+  const base = model();
+  const batchId = base.selectedBatch!.id;
+  const many = {
+    ...base,
+    shots: [
+      shot('shot-1', 'espresso', batchId),
+      shot('shot-2', 'espresso', batchId),
+      shot('shot-3', 'espresso', batchId),
+      shot('shot-4', 'espresso', batchId),
+      shot('shot-5', 'espresso', batchId),
+      shot('shot-6', 'espresso', batchId),
+      shot('flush-1', 'flush')
+    ],
+    shotsTotal: 7
+  };
+
+  const homeHtml = renderPhoneShell(many);
+  equal(homeHtml.split('phone-shot-row').length - 1, 5);
+  excludes(homeHtml, 'flush-1');
+
+  const shotsHtml = renderPhoneShell({ ...many, activeTab: 'shots' });
+  equal(shotsHtml.split('phone-shot-row').length - 1, 6);
+});
+
 run('phone home places machine power above the coffee card', () => {
   const html = renderPhoneShell(model());
   const powerIndex = html.indexOf('class="phone-wake');
@@ -186,7 +217,9 @@ function shot(id: string, beverageType: string, beanBatchId: string | null = nul
         targetDoseWeight: 18,
         targetYield: 40,
         finalBeverageType: beverageType,
-        beanBatchId
+        beanBatchId,
+        grinderModel: 'Niche',
+        grinderSetting: '12'
       }
     },
     annotations: { enjoyment: 8 },

@@ -26,7 +26,7 @@ export interface WorkbenchHeroViewModel {
   remaining: string | null;
   shotsLeft: string | null;
   beanId: string | null;
-  /** Fixed favorites and recent bag shortcuts (may be empty), at most three. */
+  /** Fixed favorites and recent bag shortcuts (may be empty), up to the configured limit. */
   rotation: WorkbenchRotationTile[];
   image?: string | null;
   iconName?: string;
@@ -48,6 +48,8 @@ export interface WorkbenchRecipeViewModel {
   grinderStep: number;
   ratioLabel: string;
   brewTempLabel: string;
+  /** Grinder model name (e.g. "MF63") for display alongside the grind setting. */
+  grinderModel: string | null;
   /** A Derek change is staged for the next shot; offers one-tap revert and
    * highlights the control carrying the changed value. */
   derekTweak?: { summary: string; parameter: string | null } | null;
@@ -91,6 +93,8 @@ export interface LivePanelViewModel {
   ghost: { enabled: boolean; title: string } | null;
   /** The profile's stages for the rail beside the chart; null when unknown. */
   stages: LiveStagesView | null;
+  /** Shot plan: dose, planned yield, and coffee roaster/name displayed during a live pull. */
+  shotPlan: { dose: string; yield: string; roaster: string; name: string } | null;
 }
 
 type EditField = 'dose' | 'yield' | 'ratio' | 'grinderSetting' | 'temperature';
@@ -154,6 +158,7 @@ export function renderLivePanel(model: LivePanelViewModel): string {
             </button>`
             }
           </div>
+          ${model.shotPlan ? renderShotPlan(model.shotPlan) : ''}
           <div class="live-readouts" data-morph-skip="live-readouts">
             ${liveReadout('Time', 'live-time', '0.0s')}
             ${liveReadout('Weight', 'live-weight', '--', 'g')}
@@ -168,6 +173,28 @@ export function renderLivePanel(model: LivePanelViewModel): string {
             <canvas id="live-canvas" class="live-canvas"></canvas>
           </div>
         </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderShotPlan(plan: { dose: string; yield: string; roaster: string; name: string }): string {
+  return `
+    <div class="live-shot-plan">
+      <div class="live-shot-plan-metric">
+        <span class="live-shot-plan-label">Dose</span>
+        <span class="live-shot-plan-value">${escapeHtml(plan.dose)}</span>
+      </div>
+      <span class="live-shot-plan-sep" aria-hidden="true">·</span>
+      <div class="live-shot-plan-metric">
+        <span class="live-shot-plan-label">Yield</span>
+        <span class="live-shot-plan-value">${escapeHtml(plan.yield)}</span>
+      </div>
+      <span class="live-shot-plan-sep" aria-hidden="true">·</span>
+      <div class="live-shot-plan-coffee">
+        <span class="live-shot-plan-label">Coffee</span>
+        ${plan.roaster ? `<span class="live-shot-plan-roaster">${escapeHtml(plan.roaster)}</span>` : ''}
+        <span class="live-shot-plan-value">${escapeHtml(plan.name)}</span>
       </div>
     </div>
   `;
@@ -264,7 +291,7 @@ export function renderRecipeEditor(model: WorkbenchRecipeViewModel): string {
         ? { text: 'no auto-stop', title: 'This profile turns stop-at-weight off (stop at weight 0), so the shot will not stop at the yield.' }
         : null)}
       ${controlRatio(model.ratioLabel)}
-      ${controlGrind(draft.grinderSetting ?? '--', model.grinderStep, mark('grind'))}
+      ${controlGrind(draft.grinderSetting ?? '--', model.grinderStep, model.grinderModel, mark('grind'))}
       ${controlTemp(model.brewTempLabel, mark('temp'))}
     </section>
   `;
@@ -313,10 +340,13 @@ function controlNumber(
   `;
 }
 
-function controlGrind(value: string, step: number, markClass = ''): string {
+function controlGrind(value: string, step: number, grinderModel: string | null, markClass = ''): string {
+  const grinderLabel = grinderModel
+    ? `Grind (${escapeHtml(grinderModel)})`
+    : 'Grind';
   return `
     <div class="control grind-control panel${markClass}">
-      <label>Grind</label>
+      <label class="grind-label" data-action="edit-field" data-field="grinderSetting" aria-label="Select grinder" title="Select grinder">${grinderLabel}</label>
       <div class="stepper compact-stepper">
         <button data-action="adjust" data-field="grinderSetting" data-delta="${-step}" aria-label="Decrease grind">${icon('minus')}</button>
         <button class="value-button" data-action="edit-field" data-field="grinderSetting">${escapeHtml(value)}</button>
@@ -389,9 +419,10 @@ function topStatButton(label: string, stat: TopbarViewModel['water'], action: st
   `;
 }
 
-function liveReadout(label: string, id: string, value: string, unit = ''): string {
-  const suffix = unit ? `<em>${escapeHtml(unit)}</em>` : '';
-  return `<div class="live-readout"><label>${escapeHtml(label)}</label><strong id="${id}">${escapeHtml(value)}</strong>${suffix}</div>`;
+function liveReadout(label: string, id: string, value: string, unit = '', suffix = ''): string {
+  const suffixHtml = suffix ? `<span class="live-readout-suffix">${escapeHtml(suffix)}</span>` : '';
+  const unitEl = unit ? `<em>${escapeHtml(unit)}</em>` : '';
+  return `<div class="live-readout"><label>${escapeHtml(label)}</label><strong id="${id}">${escapeHtml(value)}</strong>${unitEl}${suffixHtml}</div>`;
 }
 
 // Fixed vertical rail of every profile stage, seeded beside the chart; the
